@@ -45,7 +45,7 @@ zoxide_limit = 20                     # cap zoxide dirs at the N most-used (frec
 [repo]
 # Optional discovery paths scanned for git repos. Each repo found directly under a root
 # becomes one `repo` picker candidate that opens a session at the repo's primary worktree.
-# Omit or leave empty to list none.
+# [[workspace]] roots are scanned too, so list here only directories no workspace covers.
 # roots = ["~/code", "~/work"]
 
 [agents]
@@ -97,7 +97,8 @@ enabled = true                         # master switch; set false to turn the fe
 # Declare named workspaces to override the automatic grouping. Each [[workspace]] names a tab and
 # lists roots; a repository belongs to the workspace whose root contains its path (longest match
 # wins). Named tabs come first (in declaration order), then any automatic parent-derived tabs for
-# repositories under no declared root. Roots follow the tilde/glob conventions of [repo].roots.
+# repositories under no declared root. Roots follow the tilde/glob conventions of [repo].roots and
+# are also scanned for repos (one level deep), so they need not be repeated under [repo].
 # [[workspace]]
 # name  = "personal"
 # roots = ["~/projects"]
