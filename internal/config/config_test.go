@@ -153,6 +153,35 @@ roots = ["~/code", "/work/repos"]
 	}
 }
 
+func TestRepoDiscoveryRootsIncludesWorkspaceRoots(t *testing.T) {
+	cfg := Config{
+		Repo:       Repo{Roots: []string{"/code/", "/shared"}},
+		Workspaces: WorkspaceSettings{Enabled: true},
+		WorkspaceDefs: []Workspace{
+			{Name: "personal", Roots: []string{"/code", "/personal"}},
+			{Name: "work", Roots: []string{"/shared/", "/work", ""}},
+		},
+	}
+	want := []string{"/code/", "/shared", "/personal", "/work"}
+	if got := cfg.RepoDiscoveryRoots(); !reflect.DeepEqual(got, want) {
+		t.Fatalf("RepoDiscoveryRoots() = %v, want %v", got, want)
+	}
+	if !reflect.DeepEqual(cfg.Repo.Roots, []string{"/code/", "/shared"}) {
+		t.Fatalf("RepoDiscoveryRoots mutated Repo.Roots: %v", cfg.Repo.Roots)
+	}
+}
+
+func TestRepoDiscoveryRootsIgnoresWorkspacesWhenDisabled(t *testing.T) {
+	cfg := Config{
+		Repo:          Repo{Roots: []string{"/code"}},
+		Workspaces:    WorkspaceSettings{Enabled: false},
+		WorkspaceDefs: []Workspace{{Name: "personal", Roots: []string{"/personal"}}},
+	}
+	if got, want := cfg.RepoDiscoveryRoots(), []string{"/code"}; !reflect.DeepEqual(got, want) {
+		t.Fatalf("RepoDiscoveryRoots() = %v, want %v", got, want)
+	}
+}
+
 func TestLoadParsesAndExpandsWorkspaces(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "config.toml")

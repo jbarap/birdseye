@@ -73,7 +73,8 @@ type WorkspaceSettings struct {
 
 // Workspace is one dash namespace: a name plus the roots whose repositories belong to it. A
 // repository maps to the workspace whose root contains its path (longest match wins). Roots
-// follow the same tilde/glob conventions as [repo].roots and [dir].roots.
+// follow the same tilde/glob conventions as [repo].roots and [dir].roots, and while the feature
+// is enabled they are also repository discovery roots (see RepoDiscoveryRoots).
 type Workspace struct {
 	Name  string   `toml:"name"`
 	Roots []string `toml:"roots"`
@@ -109,7 +110,8 @@ type Dir struct {
 type Repo struct {
 	// Roots are optional discovery directories scanned for git repositories. Each
 	// repository found directly under a root becomes one picker candidate that opens a
-	// session at its primary worktree; when empty the provider yields no candidates.
+	// session at its primary worktree. Workspace roots are scanned too, so these are only
+	// needed for directories no workspace covers; see RepoDiscoveryRoots.
 	Roots []string `toml:"roots"`
 }
 
@@ -200,6 +202,35 @@ func (c Config) ResolveWorkspaces() ([]Workspace, error) {
 		}
 	}
 	return c.WorkspaceDefs, nil
+}
+
+// RepoDiscoveryRoots returns the directories the repository provider scans: [repo].roots
+// followed by every [[workspace]] root when the workspaces feature is enabled, in declaration
+// order with duplicates (after filepath.Clean) dropped. Folding workspace roots in means a
+// directory declared as a workspace never has to be repeated under [repo] to be discoverable.
+// Discovery stays one level deep, so a repository nested deeper under a workspace root is
+// grouped into that workspace but still needs its parent listed to be discovered.
+func (c Config) RepoDiscoveryRoots() []string {
+	roots := append([]string(nil), c.Repo.Roots...)
+	if c.Workspaces.Enabled {
+		for _, w := range c.WorkspaceDefs {
+			roots = append(roots, w.Roots...)
+		}
+	}
+	seen := make(map[string]bool, len(roots))
+	out := roots[:0]
+	for _, r := range roots {
+		if r == "" {
+			continue
+		}
+		k := filepath.Clean(r)
+		if seen[k] {
+			continue
+		}
+		seen[k] = true
+		out = append(out, r)
+	}
+	return out
 }
 
 // RefreshInterval resolves the configured live-refresh interval, defaulting to one

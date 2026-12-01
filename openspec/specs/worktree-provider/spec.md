@@ -58,15 +58,17 @@ checks that branch out; an explicit branch argument is used as given.
 ### Requirement: Repositories as session candidates
 
 The system SHALL expose git repositories discovered under an optional, configurable list
-of search paths (`[repo] roots`) as session-provider candidates — **one candidate per
+of search paths as session-provider candidates — **one candidate per
 repository** — so selecting one opens a tmux session rooted in that repository's primary
 worktree. A repository's linked worktrees SHALL NOT appear as separate top-level
 candidates; under the sessions-represent-repos model they are managed as windows within
 the repository's session by the agent view. Discovery SHALL find git repositories directly
 under the configured roots, deriving each repository's primary worktree from git, rather
-than matching a `<repo>/<default-branch>` path shape. There is no single mandatory root;
-when no roots are configured the provider yields no candidates and repositories remain
-usable through the CLI.
+than matching a `<repo>/<default-branch>` path shape. The search paths SHALL be `[repo] roots`
+plus, while the workspaces feature is enabled, every `[[workspace]]` root, with duplicates
+dropped, so a directory declared as a workspace need not be repeated under `[repo]`. There is
+no single mandatory root; when no search paths are configured the provider yields no
+candidates and repositories remain usable through the CLI.
 
 #### Scenario: Repositories appear in picker
 
@@ -74,6 +76,17 @@ usable through the CLI.
   provider is enabled
 - **THEN** the picker lists one create candidate per repository, regardless of its on-disk
   layout, each opening a session at that repository's primary worktree
+
+#### Scenario: Workspace roots are discovered
+
+- **WHEN** a `[[workspace]]` root contains git repositories, the workspaces feature is enabled,
+  and that root is not listed under `[repo] roots`
+- **THEN** the picker still lists one create candidate per repository directly under it
+
+#### Scenario: Workspace roots are ignored while the feature is disabled
+
+- **WHEN** `[workspaces] enabled = false`
+- **THEN** only `[repo] roots` are scanned, as if no `[[workspace]]` were declared
 
 #### Scenario: Linked worktrees are not separate candidates
 
@@ -83,7 +96,8 @@ usable through the CLI.
 
 #### Scenario: No roots configured
 
-- **WHEN** the repository provider is enabled but no `roots` are configured
+- **WHEN** the repository provider is enabled but neither `[repo] roots` nor any enabled
+  `[[workspace]]` roots are configured
 - **THEN** the provider yields no candidates and does not error
 
 #### Scenario: Selecting a repository opens its session
